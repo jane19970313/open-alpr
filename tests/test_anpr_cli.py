@@ -1,3 +1,4 @@
+import json
 from dataclasses import dataclass
 from types import SimpleNamespace
 
@@ -49,6 +50,10 @@ def test_normalize_fast_alpr_result():
     assert result.observed_at == "2026-12-28T12:00:00Z"
     assert result.source == "data/samples/car.png"
     assert result.detector_label == "License Plate"
+    payload = to_jsonable(result)
+    assert payload["plate_text"] == "5AU5341"
+    assert payload["bounding_box"] == {"x1": 10, "y1": 20, "x2": 110, "y2": 50}
+    assert json.loads(json.dumps(payload))["observed_at"] == "2026-12-28T12:00:00Z"
 
 
 def test_normalize_result_without_ocr():
