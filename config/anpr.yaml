@@ -7,4 +7,7 @@ recognition:
   minimum_confidence: 0.0
   normalize_text: true
 
+video:
+  sample_fps: 2.0
+
 country: auto
