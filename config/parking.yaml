@@ -1,0 +1,4 @@
+parking:
+  currency: USD
+  grace_period_minutes: 10
+  offline_mode: true
