@@ -40,9 +40,10 @@ Every detected plate is converted from the engine-specific result into an applic
 - `ocr_confidence`: arithmetic mean when OCR returns per-character confidence values; otherwise the single OCR confidence.
 - `character_confidences`: original per-character confidence values, when provided.
 - `bounding_box`: `x1`, `y1`, `x2`, `y2` in source-image pixels.
-- `observed_at`: UTC timestamp for the observation.
-- `source`: source image path or camera identifier.
+- `observed_at`: UTC time when the observation was processed.
+- `source`: source image/video path or camera identifier.
 - `detector_label`: detector-provided label.
+- `frame_index` and `media_timestamp_ms`: video frame position and timestamp; null for still images.
 
 This keeps the parking and access modules independent of FastALPR's internal result classes.
 
@@ -52,12 +53,24 @@ python scripts/run_anpr_image.py /path/to/vehicle.jpg
 python scripts/run_anpr_image.py /path/to/vehicle.jpg --output runs/annotated.jpg
 ```
 
+## Run ANPR on a video file
+The video pipeline samples frames at the configured rate (default: 2 FPS), passes BGR frames directly to FastALPR, and writes one JSON object per detected plate to a JSONL file.
+
+```bash
+python scripts/run_anpr_video.py /path/to/parking_lot.mp4
+python scripts/run_anpr_video.py /path/to/parking_lot.mp4 --sample-fps 5
+python scripts/run_anpr_video.py /path/to/parking_lot.mp4 --sample-fps 2 --output runs/parking_lot.jsonl
+```
+
+The default output is `runs/<video-name>_anpr.jsonl`. Each record includes the source video, frame index, media timestamp in milliseconds, and the UTC processing timestamp. Frames are processed sequentially; the entire video is not loaded into memory.
+
 ## Milestones
-1. Still-image plate detection, OCR and standardized observations (current).
-2. Country-specific plate validation and confidence policy.
-3. Video-file input, then RTSP cameras and multi-frame event debouncing.
-4. Vehicle registration, memberships, parking sessions and fees.
-5. Access decisions, safety inputs, barrier and LED integration.
-6. Web-based administration and reports.
+1. Still-image plate detection, OCR and standardized observations (complete).
+2. Video-file input with configurable frame sampling (implemented; local validation pending).
+3. Country-specific plate validation and confidence policy.
+4. RTSP cameras and multi-frame event debouncing.
+5. Vehicle registration, memberships, parking sessions and fees.
+6. Access decisions, safety inputs, barrier and LED integration.
+7. Web-based administration and reports.
 
 ANPR only reports observations. Access authorization and physical safety remain separate subsystems.
