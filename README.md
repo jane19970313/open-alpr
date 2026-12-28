@@ -21,12 +21,21 @@ python -m pip install --upgrade pip
 pip install -e ".[dev]"
 ```
 
-## Run a still image
+## First ANPR smoke test
+Download the sample image maintained by the FastALPR project and run it through this project's pipeline:
+
+```bash
+python scripts/download_anpr_samples.py
+python scripts/run_anpr_image.py data/samples/fast_alpr_test_image.png --output runs/fast_alpr_test_result.jpg
+```
+
+The command prints the detected plate/OCR result as JSON and saves an annotated image. The first inference may download ONNX models. Once cached, inference runs locally. The sample image is for a software smoke test; it is not a substitute for a representative multi-country parking-lot test set.
+
+## Run another still image
 ```bash
 python scripts/run_anpr_image.py /path/to/vehicle.jpg
 python scripts/run_anpr_image.py /path/to/vehicle.jpg --output runs/annotated.jpg
 ```
-The first inference may download ONNX models. Once cached, inference runs locally.
 
 ## Milestones
 1. Still-image plate detection and OCR (current).
