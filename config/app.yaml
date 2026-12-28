@@ -1,0 +1,5 @@
+application:
+  name: open-alpr
+  local_first: true
+  data_dir: data
+  log_dir: logs
