@@ -17,6 +17,8 @@ def normalize_results(
     results: list[Any],
     source: str,
     observed_at: str | None = None,
+    frame_index: int | None = None,
+    media_timestamp_ms: float | None = None,
 ) -> list[ANPRObservation]:
     """Normalize raw detector/OCR results without leaking engine-specific types."""
     timestamp = observed_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -60,6 +62,8 @@ def normalize_results(
                 observed_at=timestamp,
                 source=source,
                 detector_label=_value(detection, "label"),
+                frame_index=frame_index,
+                media_timestamp_ms=media_timestamp_ms,
             )
         )
 
