@@ -29,7 +29,22 @@ python scripts/download_anpr_samples.py
 python scripts/run_anpr_image.py data/samples/fast_alpr_test_image.png --output runs/fast_alpr_test_result.jpg
 ```
 
-The command prints the detected plate/OCR result as JSON and saves an annotated image. The first inference may download ONNX models. Once cached, inference runs locally. The sample image is for a software smoke test; it is not a substitute for a representative multi-country parking-lot test set.
+The command prints standardized ANPR observations as JSON and saves an annotated image. The first inference may download ONNX models. Once cached, inference runs locally. The sample image is for a software smoke test; it is not a substitute for a representative multi-country parking-lot test set.
+
+## Standard ANPR observation
+Every detected plate is converted from the engine-specific result into an application-owned observation with these fields:
+
+- `plate_text`: recognized text, or null when OCR did not return text.
+- `region` and `region_confidence`: optional country/region estimate.
+- `detection_confidence`: detector confidence.
+- `ocr_confidence`: arithmetic mean when OCR returns per-character confidence values; otherwise the single OCR confidence.
+- `character_confidences`: original per-character confidence values, when provided.
+- `bounding_box`: `x1`, `y1`, `x2`, `y2` in source-image pixels.
+- `observed_at`: UTC timestamp for the observation.
+- `source`: source image path or camera identifier.
+- `detector_label`: detector-provided label.
+
+This keeps the parking and access modules independent of FastALPR's internal result classes.
 
 ## Run another still image
 ```bash
@@ -38,9 +53,9 @@ python scripts/run_anpr_image.py /path/to/vehicle.jpg --output runs/annotated.jp
 ```
 
 ## Milestones
-1. Still-image plate detection and OCR (current).
-2. Stable recognition DTO, confidence handling, country-specific validation.
-3. RTSP cameras and multi-frame event debouncing.
+1. Still-image plate detection, OCR and standardized observations (current).
+2. Country-specific plate validation and confidence policy.
+3. Video-file input, then RTSP cameras and multi-frame event debouncing.
 4. Vehicle registration, memberships, parking sessions and fees.
 5. Access decisions, safety inputs, barrier and LED integration.
 6. Web-based administration and reports.
