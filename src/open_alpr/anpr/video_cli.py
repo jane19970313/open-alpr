@@ -35,7 +35,11 @@ def main() -> int:
 
     engine_config = config["engine"]
     video_config = config.get("video", {})
-    sample_fps = args.sample_fps or float(video_config.get("sample_fps", 2.0))
+    sample_fps = (
+        args.sample_fps
+        if args.sample_fps is not None
+        else float(video_config.get("sample_fps", 2.0))
+    )
     output_path = args.output or Path("runs") / f"{args.video.stem}_anpr.jsonl"
 
     pipeline = VideoANPRPipeline(
