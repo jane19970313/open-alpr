@@ -10,4 +10,10 @@ recognition:
 video:
   sample_fps: 2.0
 
+temporal:
+  max_gap_ms: 1500
+  min_observations: 2
+  min_mean_detection_confidence: 0.60
+  min_mean_ocr_confidence: 0.85
+
 country: auto
