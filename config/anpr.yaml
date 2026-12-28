@@ -1,0 +1,10 @@
+engine:
+  name: fast_alpr
+  detector_model: yolo-v9-t-384-license-plate-end2end
+  ocr_model: cct-xs-v2-global-model
+
+recognition:
+  minimum_confidence: 0.0
+  normalize_text: true
+
+country: auto

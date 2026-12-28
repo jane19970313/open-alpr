@@ -1,0 +1,6 @@
+cameras: []
+# Example:
+# - id: entrance_01
+#   role: entry
+#   source: rtsp://user:password@camera-address/stream
+#   enabled: false
