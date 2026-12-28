@@ -1,0 +1,8 @@
+hardware:
+  barrier:
+    enabled: false
+    driver: simulated
+  led_display:
+    enabled: false
+  vehicle_sensors:
+    enabled: false
