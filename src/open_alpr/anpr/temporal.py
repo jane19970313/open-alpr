@@ -92,15 +92,7 @@ class TemporalANPRAggregator:
             return []
 
         event_time_ms = _event_time_ms(observation)
-        closed_events = []
-
-        for key, track in list(self._active.items()):
-            if track.source != observation.source:
-                continue
-            elapsed_ms = event_time_ms - track.last_event_time_ms
-            if elapsed_ms > self.max_gap_ms or elapsed_ms < 0:
-                closed_events.append(self._build_event(track))
-                del self._active[key]
+        closed_events = self.advance_time(observation.source, event_time_ms)
 
         key = (observation.source, normalized)
         track = self._active.get(key)
@@ -113,6 +105,20 @@ class TemporalANPRAggregator:
 
         track.observations.append(observation)
         track.last_event_time_ms = event_time_ms
+        return closed_events
+
+    def advance_time(
+        self, source: str, timestamp_ms: float
+    ) -> list[VehicleObservationEvent]:
+        """Close inactive tracks when a sampled frame has no plate detection."""
+        closed_events = []
+        for key, track in list(self._active.items()):
+            if track.source != source:
+                continue
+            elapsed_ms = timestamp_ms - track.last_event_time_ms
+            if elapsed_ms > self.max_gap_ms or elapsed_ms < 0:
+                closed_events.append(self._build_event(track))
+                del self._active[key]
         return closed_events
 
     def flush(self) -> list[VehicleObservationEvent]:

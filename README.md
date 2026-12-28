@@ -128,9 +128,14 @@ individual observation.
 These are initial engineering thresholds, not universal operational guarantees. Tune them
 against representative cameras, countries, lighting, vehicle speeds, and plate types.
 
-**Current limitation:** matching requires the same normalized OCR string. It does not yet
+**Current limitations:** matching requires the same normalized OCR string. It does not yet
 track vehicle identity, associate different OCR spellings with one vehicle, or merge sightings
 across cameras. Single-frame readings are retained as `review` events, not discarded.
+
+For a live camera loop, call `advance_time(source, sampled_frame_timestamp_ms)` on every
+sampled frame, including frames where no plate is detected. This closes inactive tracks
+without waiting for another successful OCR result. The video-file CLI finalizes all remaining
+tracks at end of file.
 
 Run only the temporal tests:
 

@@ -91,3 +91,16 @@ def test_low_mean_confidence_requires_review():
 
     assert event.status == "review"
     assert "low_mean_detection_confidence" in event.rejection_reasons
+
+
+def test_advance_time_closes_track_even_when_no_plate_is_detected():
+    aggregator = TemporalANPRAggregator(max_gap_ms=1000)
+    aggregator.update(make_observation("NOFRAME1", 0))
+    aggregator.update(make_observation("NOFRAME1", 500))
+
+    closed = aggregator.advance_time("camera-1", 2000)
+
+    assert len(closed) == 1
+    assert closed[0].observation_count == 2
+    assert closed[0].status == "confirmed"
+    assert aggregator.flush() == []
