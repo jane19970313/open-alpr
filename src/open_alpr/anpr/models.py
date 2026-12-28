@@ -27,3 +27,5 @@ class ANPRObservation:
     observed_at: str
     source: str
     detector_label: str | None = None
+    frame_index: int | None = None
+    media_timestamp_ms: float | None = None
