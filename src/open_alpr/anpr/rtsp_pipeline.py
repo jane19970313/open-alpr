@@ -21,7 +21,7 @@ class CameraFrame:
     frame_index: int
     timestamp_ms: float
     observations: list[ANPRObservation]
-    frame: Any
+    frame: Any | None = None
 
 
 class RTSPANPRPipeline:
