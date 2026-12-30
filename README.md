@@ -314,7 +314,41 @@ Run the RTSP pipeline tests:
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -q tests/test_anpr_rtsp.py
 ```
 
-## 9. Run another still image
+## 9. PySide6 live HUD
+
+Install the optional desktop interface dependencies:
+
+```bash
+cd /home/humanoidteam/open-alpr
+source .venv/bin/activate
+pip install -e ".[gui]"
+```
+
+Launch the live operator HUD:
+
+```bash
+python scripts/run_anpr_hud.py
+```
+
+The HUD displays the RTSP camera image with plate bounding boxes, live OCR observations,
+temporal vehicle events, camera state, and session counters. The camera and recognition
+settings are available from **CONFIGURATION**. Settings are written to local-only files:
+
+- `config/cameras.local.yaml`
+- `config/anpr.local.yaml`
+
+These files are ignored by Git so camera credentials and local test settings are not committed.
+Changes to the detector/OCR model pair take effect when the next monitoring session starts.
+
+**Engine Lab status:** the first HUD release currently runs the existing FastALPR/ONNX adapter.
+It lets you switch detector and OCR model identifiers and tune temporal confidence thresholds.
+The interface is structured so independent ALPR providers can be added as engine adapters;
+other providers are not yet bundled in this first release.
+
+Stop monitoring before closing the application. Access authorization and physical safety
+remain separate from ANPR recognition.
+
+## 10. Run another still image
 
 ```bash
 python scripts/run_anpr_image.py /path/to/vehicle.jpg
