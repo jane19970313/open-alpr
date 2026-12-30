@@ -340,10 +340,13 @@ settings are available from **CONFIGURATION**. Settings are written to local-onl
 These files are ignored by Git so camera credentials and local test settings are not committed.
 Changes to the detector/OCR model pair take effect when the next monitoring session starts.
 
-**Engine Lab status:** the first HUD release currently runs the existing FastALPR/ONNX adapter.
-It lets you switch detector and OCR model identifiers and tune temporal confidence thresholds.
-The interface is structured so independent ALPR providers can be added as engine adapters;
-other providers are not yet bundled in this first release.
+**Engine Lab status:** FastALPR/ONNX is the built-in adapter. The engine selector also discovers
+third-party adapters installed as Python entry points in the open_alpr.engines group.
+A provider factory receives the engine configuration dictionary and must return an object
+implementing predict(image), returning results in the same structure accepted by the shared
+observation normalizer. This lets the HUD switch between genuinely different ALPR providers
+without changing camera ingestion, temporal aggregation, or the GUI. Only FastALPR is bundled
+in this initial release; additional providers must be installed separately.
 
 Stop monitoring before closing the application. Access authorization and physical safety
 remain separate from ANPR recognition.
