@@ -43,6 +43,7 @@ def test_repeated_plate_observations_become_one_confirmed_event():
     assert event.last_frame_index == 15
     assert event.status == "confirmed"
     assert event.rejection_reasons == []
+    assert event.plate_validation.status == "valid"
 
 
 def test_single_observation_is_review_not_confirmed():
@@ -104,3 +105,26 @@ def test_advance_time_closes_track_even_when_no_plate_is_detected():
     assert closed[0].observation_count == 2
     assert closed[0].status == "confirmed"
     assert aggregator.flush() == []
+
+
+def test_country_syntax_does_not_change_temporal_confidence_status():
+    aggregator = TemporalANPRAggregator()
+    aggregator.update(make_observation("AP48955", 0))
+    aggregator.update(make_observation("AP48955", 500))
+
+    event = aggregator.flush()[0]
+
+    assert event.status == "confirmed"
+    assert event.plate_validation.status == "invalid"
+    assert event.plate_validation.reason == "plate_format_mismatch"
+
+
+def test_unsupported_country_syntax_is_unknown_not_invalid():
+    aggregator = TemporalANPRAggregator()
+    aggregator.update(make_observation("ABC123", 0, region="Iceland"))
+    aggregator.update(make_observation("ABC123", 500, region="Iceland"))
+
+    event = aggregator.flush()[0]
+
+    assert event.status == "confirmed"
+    assert event.plate_validation.status == "unknown"

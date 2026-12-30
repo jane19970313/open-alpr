@@ -16,4 +16,9 @@ temporal:
   min_mean_detection_confidence: 0.60
   min_mean_ocr_confidence: 0.85
 
+validation:
+  enabled: true
+  # Syntax rules are currently implemented for Belarus and Monaco only.
+  unsupported_country_status: unknown
+
 country: auto

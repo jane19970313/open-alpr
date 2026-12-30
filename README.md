@@ -86,7 +86,7 @@ python scripts/run_anpr_video.py data/samples/anpr-demo-video.mp4 --sample-fps 5
 The command creates two JSONL files:
 
 - `runs/anpr-demo-video_anpr.jsonl`: raw ANPR observation for each detected plate in each sampled frame.
-- `runs/anpr-demo-video_events.jsonl`: temporally aggregated vehicle observation events.
+- `runs/anpr-demo-video_events.jsonl`: temporally aggregated vehicle observation events, including syntax validation.
 
 Change the output paths when needed:
 
@@ -116,17 +116,13 @@ Default settings in `config/anpr.yaml`:
 | Setting | Default | Meaning |
 |---|---:|---|
 | `max_gap_ms` | 1500 | Close an event after this much time without another matching observation |
-| `min_observations` | 2 | Minimum readings required for confirmation |
+| `min_observations` | 2 | Minimum readings required for confidence confirmation |
 | `min_mean_detection_confidence` | 0.60 | Minimum average detector confidence |
 | `min_mean_ocr_confidence` | 0.85 | Minimum average OCR confidence |
 
-An event is `confirmed` only when all configured thresholds pass. Otherwise it is written
-with status `review` and explicit `rejection_reasons`. Events include observation count,
-first/last frame and media timestamps, mean confidence values, selected region, and the best
-individual observation.
-
-These are initial engineering thresholds, not universal operational guarantees. Tune them
-against representative cameras, countries, lighting, vehicle speeds, and plate types.
+An event is `confirmed` only when all temporal confidence thresholds pass. Otherwise it is written
+with status `review` and explicit `rejection_reasons`. Country syntax validation is an independent
+field and does not change this confidence status.
 
 **Current limitations:** matching requires the same normalized OCR string. It does not yet
 track vehicle identity, associate different OCR spellings with one vehicle, or merge sightings
@@ -143,7 +139,66 @@ Run only the temporal tests:
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -q tests/test_anpr_temporal.py
 ```
 
-## 6. Standard ANPR observation
+## 6. Country-specific plate syntax validation
+
+Validation is deliberately separate from OCR and temporal confidence. It checks only whether
+the recognized string matches a syntax rule for the country estimated by the recognition model.
+It does not prove the plate is genuine, identify a vehicle, or authorize entry.
+
+The initial rule registry supports:
+
+| Country | Rule | Coverage |
+|---|---|---|
+| Belarus | `belarus_standard` | Four digits, two Latin letters, one region digit (1–7) |
+| Monaco | `monaco_standard_numeric` | Four-digit standard numeric series |
+
+Special, diplomatic, personalized, temporary, historic, and other country-specific series are
+not covered by these initial rules. Add and test a rule before listing another country as supported.
+
+Every consolidated event contains `plate_validation`:
+
+- `valid`: syntax matches the implemented rule.
+- `invalid`: a supported country's rule exists but the string does not match it.
+- `unknown`: country is missing or no rule is implemented for that country.
+
+An `invalid` syntax result must not erase the OCR observation or change the independent temporal
+confidence status. For example, an event may be temporally `confirmed` while its plate syntax is
+`invalid`; this means the same OCR string was repeatedly read confidently, but its format needs review.
+
+Run the country validation tests:
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -q tests/test_anpr_validation.py
+```
+
+Run temporal tests, including the integration checks:
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -q tests/test_anpr_temporal.py
+```
+
+### Add another country rule
+
+1. Create `src/open_alpr/anpr/validation/countries/<country>.py`.
+2. Implement a pure `matches(plate: str) -> bool` function. The input is uppercase alphanumeric text with spaces and separators removed.
+3. Register the country key and rule name in `validation/registry.py`.
+4. Add positive, negative, and unsupported/special-series tests in `tests/test_anpr_validation.py`.
+5. Update this table only after the rule's source and supported scope have been reviewed.
+6. Run the focused tests and then the full test suite.
+
+Example rule module:
+
+```python
+import re
+
+_PATTERN = re.compile(r"^YOUR_COUNTRY_PATTERN$")
+
+
+def matches(plate: str) -> bool:
+    return _PATTERN.fullmatch(plate) is not None
+```
+
+## 7. Standard ANPR observation
 
 Every engine result is normalized into an application-owned observation:
 
@@ -158,7 +213,7 @@ Every engine result is normalized into an application-owned observation:
 - `detector_label`: detector-provided label.
 - `frame_index` and `media_timestamp_ms`: video frame position and timestamp; null for still images.
 
-## 7. Run another still image
+## 8. Run another still image
 
 ```bash
 python scripts/run_anpr_image.py /path/to/vehicle.jpg
@@ -170,16 +225,18 @@ python scripts/run_anpr_image.py /path/to/vehicle.jpg --output runs/annotated.jp
 1. Still-image plate detection, OCR, and standardized observations (implemented).
 2. Video-file input, configurable frame sampling, and JSONL output (implemented).
 3. Temporal aggregation and confidence-based review status (implemented; validate locally).
-4. Country-specific plate syntax validation and country-aware confidence policy.
-5. RTSP camera input and multi-camera event handling.
-6. Vehicle registration, memberships, parking sessions, and fees.
-7. Access decisions, independent safety inputs, barrier and LED integration.
-8. Web-based administration and reports.
+4. Initial country syntax validation for Belarus and Monaco (implemented; validate locally; limited series coverage).
+5. Expand country rules using documented official formats and representative test samples.
+6. RTSP camera input and multi-camera event handling.
+7. Vehicle registration, memberships, parking sessions, and fees.
+8. Access decisions, independent safety inputs, barrier and LED integration.
+9. Web-based administration and reports.
 
 ## System boundaries
 
 - ANPR reports what it observes; it does not decide whether a vehicle may enter.
 - Temporal aggregation consolidates repeated readings; it does not prove physical vehicle identity.
+- Country syntax validation is a format check, not proof of authenticity or legal registration.
 - Vehicle registration and parking policy belong to the parking/access domain.
 - Physical safety devices (vehicle presence, anti-crush protection, emergency opening) must remain
   independent of ANPR and access authorization.

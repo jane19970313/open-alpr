@@ -7,6 +7,7 @@ from datetime import datetime
 from statistics import mean
 
 from open_alpr.anpr.models import ANPRObservation
+from open_alpr.anpr.validation import PlateValidationResult, validate_plate
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ class VehicleObservationEvent:
     best_observation: ANPRObservation
     status: str
     rejection_reasons: list[str] = field(default_factory=list)
+    plate_validation: PlateValidationResult | None = None
 
 
 @dataclass
@@ -155,6 +157,7 @@ class TemporalANPRAggregator:
         region = Counter(regions).most_common(1)[0][0] if regions else None
         first = observations[0]
         last = observations[-1]
+        plate_validation = validate_plate(best.plate_text, region)
 
         return VehicleObservationEvent(
             source=track.source,
@@ -173,4 +176,5 @@ class TemporalANPRAggregator:
             best_observation=best,
             status="confirmed" if not reasons else "review",
             rejection_reasons=reasons,
+            plate_validation=plate_validation,
         )
