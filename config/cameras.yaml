@@ -1,6 +1,10 @@
-cameras: []
-# Example:
-# - id: entrance_01
-#   role: entry
-#   source: rtsp://user:password@camera-address/stream
-#   enabled: false
+cameras:
+  # Simulator stream: start MediaMTX and publish a test video to this URL.
+  - id: entrance_01
+    role: entry
+    enabled: true
+    source: rtsp://127.0.0.1:8554/entrance_01
+    sample_fps: 5.0
+
+  # Replace source with the real camera RTSP URL when hardware is installed.
+  # Keep credentials out of Git; use a local, untracked config override.
