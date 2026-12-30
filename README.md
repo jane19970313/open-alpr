@@ -225,15 +225,18 @@ Docker Compose runs the lightweight MediaMTX RTSP server. FFmpeg publishes a loc
 
 ```bash
 sudo apt update
-sudo apt install -y ffmpeg docker.io docker-compose-v2
+sudo apt install -y ffmpeg docker.io
 ```
 
-If Docker Compose is already installed as a plugin, use `docker compose` as shown below.
 Start the RTSP server:
 
 ```bash
-docker compose -f docker-compose.rtsp.yml up -d
+sudo systemctl enable --now docker
+docker run -d --name open-alpr-mediamtx --restart unless-stopped -p 8554:8554/tcp bluenviron/mediamtx:latest
 ```
+
+If Docker Compose is installed, the included `docker-compose.rtsp.yml` can alternatively
+be started with `docker compose -f docker-compose.rtsp.yml up -d`.
 
 ### 8.2 Publish a test video as a virtual camera
 

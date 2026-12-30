@@ -50,9 +50,11 @@ def main() -> int:
     engine_config = config["engine"]
     video_config = config.get("video", {})
     temporal_config = config.get("temporal", {})
-    sample_fps = args.sample_fps or float(camera.get(
-        "sample_fps", video_config.get("sample_fps", 5.0)
-    ))
+    sample_fps = (
+        args.sample_fps
+        if args.sample_fps is not None
+        else float(camera.get("sample_fps", video_config.get("sample_fps", 5.0)))
+    )
     output_path = args.output or Path("runs") / f"{args.camera_id}_anpr.jsonl"
     events_path = args.events_output or Path("runs") / f"{args.camera_id}_events.jsonl"
 
