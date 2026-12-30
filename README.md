@@ -324,7 +324,14 @@ source .venv/bin/activate
 pip install -e ".[gui]"
 ```
 
-Launch the live operator HUD:
+For the virtual camera test, make sure MediaMTX is running and publish the sample video
+from a separate terminal:
+
+```bash
+bash scripts/stream_video_as_rtsp.sh data/samples/anpr-demo-video.mp4
+```
+
+Launch the live operator HUD from another terminal:
 
 ```bash
 python scripts/run_anpr_hud.py
@@ -347,6 +354,17 @@ implementing predict(image), returning results in the same structure accepted by
 observation normalizer. This lets the HUD switch between genuinely different ALPR providers
 without changing camera ingestion, temporal aggregation, or the GUI. Only FastALPR is bundled
 in this initial release; additional providers must be installed separately.
+
+A provider package registers its factory in its pyproject.toml:
+
+```toml
+[project.entry-points."open_alpr.engines"]
+my_alpr = "my_alpr_adapter:create_engine"
+```
+
+The factory signature is create_engine(config: dict) -> engine. The returned engine implements
+predict(image), and its results must expose the same detection.bounding_box and ocr fields
+consumed by the shared normalizer. Restart the HUD after installing a provider.
 
 Stop monitoring before closing the application. Access authorization and physical safety
 remain separate from ANPR recognition.
