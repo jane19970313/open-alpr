@@ -12,6 +12,10 @@ dependencies = ["fast-alpr[onnx]", "opencv-python-headless>=4.8", "PyYAML>=6.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7.4", "ruff>=0.5"]
+gui = ["PySide6>=6.6"]
+
+[project.scripts]
+open-alpr-hud = "open_alpr.gui.main_window:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
