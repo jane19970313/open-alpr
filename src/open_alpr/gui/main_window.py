@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from open_alpr.gui.camera_worker import CameraWorker
+from open_alpr.anpr.recognition.registry import available_engines
 
 ROOT = Path.cwd()
 CAMERAS_CONFIG = ROOT / "config" / "cameras.yaml"
@@ -80,7 +81,15 @@ class SettingsDialog(QDialog):
         engine_page = QWidget()
         engine_form = QFormLayout(engine_page)
         self.backend = QComboBox()
-        self.backend.addItem("FastALPR / ONNX Runtime", "fast_alpr")
+        for engine_name, engine_label in available_engines().items():
+            self.backend.addItem(engine_label, engine_name)
+        current_engine = str(anpr.get("engine", {}).get("name", "fast_alpr"))
+        current_index = self.backend.findData(current_engine)
+        if current_index >= 0:
+            self.backend.setCurrentIndex(current_index)
+        else:
+            self.backend.addItem(f"{current_engine} (not installed)", current_engine)
+            self.backend.setCurrentIndex(self.backend.count() - 1)
         self.detector = QLineEdit(str(anpr.get("engine", {}).get("detector_model", "")))
         self.ocr = QLineEdit(str(anpr.get("engine", {}).get("ocr_model", "")))
         temporal = anpr.get("temporal", {})
@@ -313,10 +322,11 @@ class HudMainWindow(QMainWindow):
             self.open_settings()
             return
         engine = self.anpr_config.get("engine", {})
-        if engine.get("name", "fast_alpr") != "fast_alpr":
+        if engine.get("name", "fast_alpr") not in available_engines():
             QMessageBox.warning(
                 self, "Engine unavailable",
-                "This build currently integrates the FastALPR adapter."
+                "The selected engine adapter is not installed. Install its provider package "
+                "and restart the HUD."
             )
             return
         self.worker = CameraWorker(
@@ -337,8 +347,9 @@ class HudMainWindow(QMainWindow):
         self.video_meta.setText(
             f"SOURCE: {self.camera.get('id')}  |  {self.camera.get('source')}"
         )
+        engine_label = available_engines().get(engine.get("name", "fast_alpr"), engine.get("name"))
         self.engine_label.setText(
-            f"ENGINE  /  FastALPR ONNX  |  {engine.get('detector_model')}"
+            f"ENGINE  /  {engine_label}  |  {engine.get('detector_model', 'provider defaults')}"
         )
 
     def stop_monitoring(self):
