@@ -11,6 +11,7 @@ from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QImage
 
 from open_alpr.anpr.rtsp_pipeline import RTSPANPRPipeline
+from open_alpr.anpr.recognition.registry import create_engine
 from open_alpr.anpr.temporal import TemporalANPRAggregator
 
 
@@ -66,10 +67,12 @@ class CameraWorker(QThread):
         observation_count = 0
         event_count = 0
         try:
+            engine = create_engine(self.engine_config)
             pipeline = RTSPANPRPipeline(
-                self.engine_config["detector_model"],
-                self.engine_config["ocr_model"],
+                self.engine_config.get("detector_model", ""),
+                self.engine_config.get("ocr_model", ""),
                 sample_fps=sample_fps,
+                engine=engine,
             )
             aggregator = TemporalANPRAggregator(
                 max_gap_ms=float(self.temporal_config.get("max_gap_ms", 1500)),
