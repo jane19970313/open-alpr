@@ -355,7 +355,12 @@ class HudMainWindow(QMainWindow):
     def stop_monitoring(self):
         if self.worker and self.worker.isRunning():
             self.worker.stop()
-            self.worker.wait(7000)
+            if not self.worker.wait(10000):
+                QMessageBox.warning(
+                    self, "Camera is still stopping",
+                    "The RTSP reader has not exited yet. Please wait before starting another session."
+                )
+                return
         self.start_button.setEnabled(True)
         self.stop_button.setEnabled(False)
         self._set_connection(False, "STANDBY")
@@ -424,13 +429,18 @@ class HudMainWindow(QMainWindow):
         if dialog.exec() != QDialog.Accepted:
             return
         camera, anpr = dialog.values()
-        if (
-            not camera["id"] or not camera["source"]
-            or not anpr["engine"]["detector_model"] or not anpr["engine"]["ocr_model"]
-        ):
+        engine_name = anpr["engine"].get("name", "fast_alpr")
+        models_missing = (
+            engine_name == "fast_alpr"
+            and (
+                not anpr["engine"].get("detector_model")
+                or not anpr["engine"].get("ocr_model")
+            )
+        )
+        if not camera["id"] or not camera["source"] or models_missing:
             QMessageBox.warning(
                 self, "Invalid configuration",
-                "Camera ID, RTSP URL and both model names are required."
+                "Camera ID and RTSP URL are required. FastALPR also requires detector and OCR model names."
             )
             return
         CAMERAS_LOCAL_CONFIG.parent.mkdir(parents=True, exist_ok=True)
@@ -450,7 +460,13 @@ class HudMainWindow(QMainWindow):
     def closeEvent(self, event):
         if self.worker and self.worker.isRunning():
             self.worker.stop()
-            self.worker.wait(7000)
+            if not self.worker.wait(10000):
+                QMessageBox.warning(
+                    self, "Camera is still stopping",
+                    "Wait for the camera reader to stop before closing the HUD."
+                )
+                event.ignore()
+                return
         event.accept()
 
 
