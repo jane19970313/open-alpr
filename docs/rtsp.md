@@ -14,7 +14,7 @@ real camera URLs can contain credentials and can change when network settings ch
 
 1. Install Docker Engine and FFmpeg.
 2. Start MediaMTX with `sudo systemctl enable --now docker` and
-   `docker run -d --name open-alpr-mediamtx --restart unless-stopped -p 8554:8554/tcp bluenviron/mediamtx:latest`.
+   `sudo docker run -d --name open-alpr-mediamtx --restart unless-stopped -p 8554:8554/tcp bluenviron/mediamtx:latest`.
    Alternatively, use the included Compose file if the Compose plugin is installed.
 3. Publish a local video with `bash scripts/stream_video_as_rtsp.sh <video-file>`.
 4. Run `python scripts/run_anpr_rtsp.py --camera-id entrance_01`.

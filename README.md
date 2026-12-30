@@ -232,7 +232,7 @@ Start the RTSP server:
 
 ```bash
 sudo systemctl enable --now docker
-docker run -d --name open-alpr-mediamtx --restart unless-stopped -p 8554:8554/tcp bluenviron/mediamtx:latest
+sudo docker run -d --name open-alpr-mediamtx --restart unless-stopped -p 8554:8554/tcp bluenviron/mediamtx:latest
 ```
 
 If Docker Compose is installed, the included `docker-compose.rtsp.yml` can alternatively
