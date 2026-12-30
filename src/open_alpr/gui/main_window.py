@@ -116,8 +116,9 @@ class SettingsDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(tabs)
         note = QLabel(
-            "This first GUI release integrates FastALPR. Detector/OCR model pairs can be "
-            "changed here; additional independent engine adapters can be registered separately. "
+            "FastALPR is built in. Other installed ALPR providers appear in this selector "
+            "when they register an open_alpr.engines adapter. Detector/OCR model fields are "
+            "used by FastALPR; provider-specific settings can be supplied in the local YAML. "
             "Changes apply after restarting the live session."
         )
         note.setObjectName("Muted")
@@ -390,13 +391,13 @@ class HudMainWindow(QMainWindow):
     def on_observation(self, item: dict):
         self.latest_plate.setText(item.get("plate_text") or "UNREADABLE")
         ocr = item.get("ocr_confidence")
-        self.latest_detail.setText(
-            f"{item.get('region') or 'REGION N/A'}   •   "
-            f"DETECTION {item.get('detection_confidence', 0):.3f}   •   "
-            f"OCR {ocr:.3f}" if ocr is not None else
-            f"{item.get('region') or 'REGION N/A'}   •   "
-            f"DETECTION {item.get('detection_confidence', 0):.3f}   •   OCR N/A"
-        )
+        region = item.get("region") or "REGION N/A"
+        detection = item.get("detection_confidence", 0)
+        if ocr is None:
+            detail = f"{region}   •   DETECTION {detection:.3f}   •   OCR N/A"
+        else:
+            detail = f"{region}   •   DETECTION {detection:.3f}   •   OCR {ocr:.3f}"
+        self.latest_detail.setText(detail)
         row = self.readings.rowCount()
         self.readings.insertRow(row)
         values = [
