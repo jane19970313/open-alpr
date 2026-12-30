@@ -21,6 +21,7 @@ class CameraFrame:
     frame_index: int
     timestamp_ms: float
     observations: list[ANPRObservation]
+    frame: Any
 
 
 class RTSPANPRPipeline:
@@ -135,6 +136,7 @@ class RTSPANPRPipeline:
                         frame_index=frame_index,
                         timestamp_ms=timestamp_ms,
                         observations=observations,
+                        frame=frame,
                     )
                     next_sample_at = now + sample_interval_s
                     frame_index += 1
