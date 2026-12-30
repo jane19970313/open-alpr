@@ -213,7 +213,105 @@ Every engine result is normalized into an application-owned observation:
 - `detector_label`: detector-provided label.
 - `frame_index` and `media_timestamp_ms`: video frame position and timestamp; null for still images.
 
-## 8. Run another still image
+## 8. RTSP camera input and simulation
+
+The live camera pipeline uses the same FastALPR engine, observation normalizer, and temporal
+aggregator as the video-file pipeline. The camera ID, rather than its IP address or RTSP URL,
+is used as the observation source. This keeps event identity stable when camera hardware changes.
+
+### 8.1 Install simulator tools
+
+Docker Compose runs the lightweight MediaMTX RTSP server. FFmpeg publishes a local video to it.
+
+```bash
+sudo apt update
+sudo apt install -y ffmpeg docker.io docker-compose-v2
+```
+
+If Docker Compose is already installed as a plugin, use `docker compose` as shown below.
+Start the RTSP server:
+
+```bash
+docker compose -f docker-compose.rtsp.yml up -d
+```
+
+### 8.2 Publish a test video as a virtual camera
+
+Use the sample video downloaded in section 4:
+
+```bash
+bash scripts/stream_video_as_rtsp.sh data/samples/anpr-demo-video.mp4
+```
+
+The script loops the video and publishes it at:
+
+```text
+rtsp://127.0.0.1:8554/entrance_01
+```
+
+Keep this terminal running while testing. The default `config/cameras.yaml` already contains
+an enabled `entrance_01` camera using this URL.
+
+### 8.3 Run live ANPR against the virtual camera
+
+In a second terminal:
+
+```bash
+cd /media/hs/Work/car/open-alpr
+source .venv/bin/activate
+python scripts/run_anpr_rtsp.py --camera-id entrance_01
+```
+
+The default camera sampling rate is 5 FPS. Change it in `config/cameras.yaml` or pass
+`--sample-fps 2`. Stop with Ctrl+C. Results are appended to:
+
+- `runs/entrance_01_anpr.jsonl`: frame-level observations.
+- `runs/entrance_01_events.jsonl`: temporally consolidated events.
+
+The live loop advances temporal time on every sampled frame, including frames with no plate
+detections. RTSP open/read timeouts are set to five seconds, and a disconnected stream is
+reopened every two seconds by default. It retries indefinitely unless
+`--max-reconnect-attempts` is supplied.
+
+### 8.4 Connect a real IP camera later
+
+For the parking-lane conditions currently planned, use this camera specification as the
+procurement target:
+
+| Item | Target |
+|---|---|
+| Resolution / sensor | 4MP (2688×1520 class), 1/1.8-inch sensor preferred |
+| Lens | Motorized varifocal 2.8–12mm |
+| Night image | Mechanical IR-cut, IR illumination with Smart IR |
+| Backlight | True WDR 120dB or better |
+| Video | H.264, RTSP, 25 FPS or higher |
+| Network | Wired Ethernet with PoE |
+| Interoperability | ONVIF |
+| Outdoor enclosure | IP67 |
+
+For a 3–5m capture distance, adjust the zoom and focus during installation so the plate fills
+enough of the image. Begin around 6–8mm and verify with real day/night plate samples; the final
+focal length depends on camera mounting height, angle, and lane width. Prefer a dedicated
+license-plate illumination/exposure setup if night tests show reflective plate glare.
+
+When the camera is installed, change only the camera source and, if needed, its sampling rate.
+For example, create an untracked local file `config/cameras.local.yaml` with the same camera ID
+and the actual RTSP URL, then run:
+
+```bash
+python scripts/run_anpr_rtsp.py --camera-id entrance_01 --cameras-config config/cameras.local.yaml
+```
+
+Do not commit camera passwords or credentials to Git. Keep the existing camera ID stable so
+temporal event grouping and downstream parking integration continue to use the same source.
+
+Run the RTSP pipeline tests:
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -q tests/test_anpr_rtsp.py
+```
+
+## 9. Run another still image
 
 ```bash
 python scripts/run_anpr_image.py /path/to/vehicle.jpg
@@ -227,7 +325,7 @@ python scripts/run_anpr_image.py /path/to/vehicle.jpg --output runs/annotated.jp
 3. Temporal aggregation and confidence-based review status (implemented; validate locally).
 4. Initial country syntax validation for Belarus and Monaco (implemented; validate locally; limited series coverage).
 5. Expand country rules using documented official formats and representative test samples.
-6. RTSP camera input and multi-camera event handling.
+6. RTSP camera input and multi-camera event handling (single-camera live pipeline implemented; multi-camera orchestration remains).
 7. Vehicle registration, memberships, parking sessions, and fees.
 8. Access decisions, independent safety inputs, barrier and LED integration.
 9. Web-based administration and reports.

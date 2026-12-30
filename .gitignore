@@ -19,3 +19,4 @@ logs/
 data/datasets/
 models/*
 !models/.gitkeep
+config/cameras.local.yaml
